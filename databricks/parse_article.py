@@ -6,6 +6,24 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 
 
+# Normalize author names for analysis while leaving publisher records intact.
+def normalize_authors(authors: list[dict[str, str | None]]) -> list[dict[str, str | None]]:
+    normalized = []
+    for author in authors:
+        name = " ".join(author["name"].split())
+        names = (
+            ["Jakob Zerbes", "Kathrin Gloesel"]
+            if name == "JakobZerbesundKathrinGloesel"
+            else name.split(" und ")
+        )
+        for person in names:
+            normalized.append({
+                "name": person,
+                "profile_url": author["profile_url"] if len(names) == 1 else None,
+            })
+    return normalized
+
+
 # Parse publisher articles, returning None for other page types.
 def parse_article(html: str) -> dict[str, object] | None:
     soup = BeautifulSoup(html, "html.parser")
@@ -77,6 +95,7 @@ def parse_article(html: str) -> dict[str, object] | None:
         "published_at": article_data["datePublished"],
         "modified_at": article_data.get("dateModified"),
         "authors": authors,
+        "normalized_authors": normalize_authors(authors),
         "tags": tags,
         "categories": categories,
         "links": links,
@@ -99,6 +118,9 @@ if __name__ == "__main__":
         print("MODIFIED:", article["modified_at"])
         for author in article["authors"]:
             print("AUTHOR:", author["name"], author["profile_url"])
+        # Show the derived author records beside the publisher values.
+        for author in article["normalized_authors"]:
+            print("NORMALIZED AUTHOR:", author["name"], author["profile_url"])
         print("TAGS:", article["tags"])
         print("CATEGORIES:", article["categories"])
         print("LINKS:")
