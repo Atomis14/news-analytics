@@ -1,0 +1,38 @@
+# Databricks notebook index
+
+The original Kontrast HTML files in S3 are the Bronze archive. The curated article dataset is `` `news-analytics`.silver.articles ``. Files that cannot enter Silver are recorded with a reason in `` `news-analytics`.ops.article_ingestion_issues ``. [parse_article.py](parse_article.py) contains the shared HTML parser and Silver acceptance rule. The folders below group notebooks by when they are used; their names describe their purpose rather than a single execution sequence.
+
+Notebooks that use the parser locate it through the Git checkout's repository root. Run them from a Databricks Git folder or a Git provider Job so that the repository is available on Python's import path.
+
+## Routine Job
+
+The intended Job order is **ingest → audit**. The audit should be a dependent task after ingestion; check the Job configuration in Databricks before assuming it runs automatically. For Git provider notebook tasks, use repository-relative paths `databricks/jobs/ingest_silver_articles.ipynb` and `databricks/jobs/audit_article_ingestion.ipynb`.
+
+| Notebook | Purpose | Data effect |
+| --- | --- | --- |
+| [ingest_silver_articles.ipynb](jobs/ingest_silver_articles.ipynb) | Auto Loader processes newly archived HTML using its checkpoint, records excluded files, and merges accepted articles by canonical URL. | Writes Silver and the ops issue table. |
+| [audit_article_ingestion.ipynb](jobs/audit_article_ingestion.ipynb) | Compares tracked files with Silver sources and checks for duplicate URLs, invalid Silver rows, and unresolved rejected files. | Read-only; fails the Job when a quality check fails. |
+
+## Manual maintenance
+
+| Notebook | When to use it | Data effect |
+| --- | --- | --- |
+| [retry_article_issues.ipynb](maintenance/retry_article_issues.ipynb) | After improving the parser, retry unresolved files from their original S3 paths. Auto Loader will not revisit checkpointed files on its own. | Merges newly accepted articles and marks their issue records resolved. |
+| [reconcile_existing_silver_articles.ipynb](maintenance/reconcile_existing_silver_articles.ipynb) | Once, to apply the current Silver acceptance rule to rows saved before the rule existed. Review the first cell's list before running the recording and removal cells. | Records issues, then removes reviewed rows from Silver; article and dashboard counts can fall. |
+| [repair_empty_bodies.ipynb](maintenance/repair_empty_bodies.ipynb) | When an incomplete non-cartoon article is still in Silver and the parser can now recover its body. | Updates only the matching body text and links. |
+
+## Investigations
+
+| Notebook | Purpose | Data effect |
+| --- | --- | --- |
+| [profile_empty_bodies.ipynb](investigations/profile_empty_bodies.ipynb) | Groups HTML layouts behind empty bodies so parser rules can be improved. | Read-only. |
+| [upsert_one_article.ipynb](investigations/upsert_one_article.ipynb) | Manually inspect and insert one archived article. This older diagnostic does not apply the production acceptance rule. | May insert one Silver row. |
+
+## Archive
+
+These notebooks document one-time setup and migration work. Their write cells should be reviewed before any rerun.
+
+| Notebook | Purpose | Data effect |
+| --- | --- | --- |
+| [initial_silver_backfill.ipynb](archive/initial_silver_backfill.ipynb) | Explore the archive and create the first Silver Delta table. The table already exists. | One-time table creation; do not rerun against the existing table. |
+| [backfill_normalized_authors.ipynb](archive/backfill_normalized_authors.ipynb) | Populate the derived normalized author array for existing Silver articles while preserving publisher author values. | One-time Silver schema and data update. |

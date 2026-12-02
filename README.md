@@ -51,4 +51,6 @@ The scraper checks DynamoDB in batches of up to 100 article URL keys before down
 
 Each invocation starts at the beginning of the selected sitemaps. Batch lookups keep this practical for the one-time historic backfill; the age filter avoids checking old article entries during daily runs. `stopped_early: true` means the Lambda stopped before its timeout. `scan_finished: true` means it reached the end of the selected sitemaps; inspect `failed_urls` separately because a finished scan can still have failed downloads. If S3 succeeds but the DynamoDB write fails, a later run can upload again to the same S3 key.
 
-The temporary historic backfill schedule and daily schedule have not been configured yet. CloudFormation and Databricks integration are later steps.
+## Databricks
+
+The Databricks notebooks, their run order, and manual maintenance tools are documented in the [Databricks notebook index](databricks/README.md).
