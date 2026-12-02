@@ -1,0 +1,508 @@
+{
+  "datasets": [
+    {
+      "name": "71abaa96",
+      "displayName": "articles_authors",
+      "queryLines": [
+        "-- Select each article and author once within the chosen period.\n",
+        "WITH selected_articles AS (\n",
+        "  SELECT DISTINCT a.canonical_url, a.published_at, a.author.name AS author_name\n",
+        "  FROM `news-analytics`.silver.articles AS a,\n",
+        "    LATERAL explode(a.normalized_authors) AS a(author)\n",
+        "  WHERE :period IS NULL\n",
+        "    OR to_date(a.published_at) BETWEEN :period.min AND :period.max\n",
+        "),\n",
+        "\n",
+        "-- Count each author's articles while preserving individual publication dates.\n",
+        "counted AS (\n",
+        "  SELECT *, count(*) OVER (PARTITION BY author_name) AS article_count\n",
+        "  FROM selected_articles\n",
+        "),\n",
+        "\n",
+        "-- Rank authors by total articles, breaking ties alphabetically.\n",
+        "ranked AS (\n",
+        "  SELECT *, dense_rank() OVER (ORDER BY article_count DESC, author_name) AS author_rank\n",
+        "  FROM counted\n",
+        ")\n",
+        "\n",
+        "-- Prefix each author name so alphabetical sorting follows the numeric rank.\n",
+        "SELECT *, format_string('%03d · %s', author_rank, author_name) AS author_label\n",
+        "FROM ranked"
+      ],
+      "parameters": [
+        {
+          "displayName": "period",
+          "keyword": "period",
+          "dataType": "DATE",
+          "complexType": "RANGE",
+          "defaultSelection": {
+            "range": {
+              "dataType": "DATE",
+              "min": {
+                "value": "now/y"
+              },
+              "max": {
+                "value": "now/y"
+              }
+            }
+          }
+        }
+      ],
+      "catalog": "news-analytics",
+      "schema": "default"
+    },
+    {
+      "name": "e15bc3d3",
+      "displayName": "articles_tags",
+      "queryLines": [
+        "SELECT *\n",
+        "FROM `news-analytics`.silver.articles AS article,\n",
+        "    LATERAL explode(article.tags) AS tag(tag)"
+      ],
+      "catalog": "news-analytics",
+      "schema": "default"
+    },
+    {
+      "name": "181c3a86",
+      "displayName": "articles_categories",
+      "queryLines": [
+        "SELECT *\n",
+        "FROM `news-analytics`.silver.articles AS article,\n",
+        "    LATERAL explode(article.categories) AS category(category)"
+      ],
+      "catalog": "news-analytics",
+      "schema": "default"
+    }
+  ],
+  "pages": [
+    {
+      "name": "9c3403b9",
+      "displayName": "Authors",
+      "layout": [
+        {
+          "widget": {
+            "name": "articles-per-author",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "71abaa96",
+                  "fields": [
+                    {
+                      "name": "author_name",
+                      "expression": "`author_name`"
+                    },
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Articles per Author",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "author_name",
+                  "scale": {
+                    "type": "categorical",
+                    "categorySize": {
+                      "type": "number-of-categories",
+                      "number": 20
+                    },
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "count(*)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 11,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "7fc72d71",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "71abaa96",
+                  "fields": [
+                    {
+                      "name": "monthly(published_at)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `published_at`)"
+                    },
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "annotations": [
+                {
+                  "type": "horizontal-line",
+                  "encodings": {
+                    "type": "aggregate",
+                    "y": {
+                      "total": {
+                        "fn": "avg"
+                      }
+                    },
+                    "label": {
+                      "value": "Average count"
+                    }
+                  }
+                }
+              ],
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(published_at)",
+                  "format": {
+                    "type": "date-time",
+                    "date": "locale-short-month",
+                    "time": "locale-hour-minute"
+                  },
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "count(*)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 11,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "9adb1276",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "71abaa96",
+                  "fields": [
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    },
+                    {
+                      "name": "weekly(published_at)",
+                      "expression": "DATE_TRUNC(\"WEEK\", `published_at`)"
+                    },
+                    {
+                      "name": "author_label",
+                      "expression": "`author_label`"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "IN_RANGE(`published_at`, NULL, NULL)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "weekly(published_at)",
+                  "axis": {
+                    "labelAngle": 90,
+                    "hideGrid": false,
+                    "hideLabels": false
+                  },
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "author_label",
+                  "scale": {
+                    "type": "categorical",
+                    "categorySize": {
+                      "type": "number-of-categories",
+                      "number": 10
+                    },
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "count(*)",
+                  "legend": {
+                    "position": "left",
+                    "hideTitle": true,
+                    "hide": false
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "count(*)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 11,
+            "height": 11
+          }
+        },
+        {
+          "widget": {
+            "name": "year",
+            "queries": [
+              {
+                "name": "parameter_dashboards/01f1e65aaaed121b87a4cade503ff305/datasets/01f1e6bbd7a51a4bbf3575ef67777e76_period",
+                "query": {
+                  "datasetName": "71abaa96",
+                  "parameters": [
+                    {
+                      "name": "period",
+                      "keyword": "period"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Year",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "parameterName": "period",
+                    "queryName": "parameter_dashboards/01f1e65aaaed121b87a4cade503ff305/datasets/01f1e6bbd7a51a4bbf3575ef67777e76_period"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 25,
+            "width": 4,
+            "height": 1
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "c6f26c9f",
+      "displayName": "Tags",
+      "layout": [
+        {
+          "widget": {
+            "name": "9fe75a54",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "e15bc3d3",
+                  "fields": [
+                    {
+                      "name": "tag",
+                      "expression": "`tag`"
+                    },
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "tag",
+                  "scale": {
+                    "type": "categorical",
+                    "categorySize": {
+                      "type": "number-of-categories",
+                      "number": 20
+                    },
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "count(*)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 11,
+            "height": 9
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "992a64c3",
+      "displayName": "Categories",
+      "layout": [
+        {
+          "widget": {
+            "name": "93484284",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "181c3a86",
+                  "fields": [
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    },
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "category",
+                  "scale": {
+                    "type": "categorical",
+                    "categorySize": {
+                      "type": "number-of-categories",
+                      "number": 20
+                    },
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "count(*)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 11,
+            "height": 11
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
