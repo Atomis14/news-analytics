@@ -113,13 +113,17 @@ def prepare_silver_article(html: str, path: str) -> dict[str, object]:
                     "status": "not_article", "reason": "no_article_jsonld"}
 
         canonical_url = article["canonical_url"]
+        # Media-led categories can be useful without extracted body text.
+        empty_body_allowed = bool(
+            set(article["categories"]) & {"Cartoons", "Video", "Best of Twitter"}
+        )
         if not path or not path.strip():
             reason = "missing_source_path"
         elif not canonical_url or not canonical_url.strip():
             reason = "missing_canonical_url"
         elif not article["headline"].strip():
             reason = "missing_headline"
-        elif not article["body_text"].strip() and "Cartoons" not in article["categories"]:
+        elif not article["body_text"].strip() and not empty_body_allowed:
             reason = "empty_body"
         else:
             reason = None

@@ -1,6 +1,6 @@
 # Databricks notebook index
 
-The original Kontrast HTML files in S3 are the Bronze archive. The curated article dataset is `` `news-analytics`.silver.articles ``. Files that cannot enter Silver are recorded with a reason in `` `news-analytics`.ops.article_ingestion_issues ``. [parse_article.py](parse_article.py) contains the shared HTML parser and Silver acceptance rule. The folders below group notebooks by when they are used; their names describe their purpose rather than a single execution sequence.
+The original Kontrast HTML files in S3 are the Bronze archive. The curated article dataset is `` `news-analytics`.silver.articles ``. Files that cannot enter Silver are recorded with a reason in `` `news-analytics`.ops.article_ingestion_issues ``. [parse_article.py](parse_article.py) contains the shared HTML parser and Silver acceptance rule; body text may be empty for articles in the Cartoons, Video, or Best of Twitter categories. The folders below group notebooks by when they are used; their names describe their purpose rather than a single execution sequence.
 
 Notebooks that use the parser locate it through the Git checkout's repository root. Run them from a Databricks Git folder or a Git provider Job so that the repository is available on Python's import path.
 
@@ -19,7 +19,7 @@ The intended Job order is **ingest → audit**. The audit should be a dependent 
 | --- | --- | --- |
 | [retry_article_issues.ipynb](maintenance/retry_article_issues.ipynb) | After improving the parser, retry unresolved files from their original S3 paths. Auto Loader will not revisit checkpointed files on its own. | Merges newly accepted articles and marks their issue records resolved. |
 | [reconcile_existing_silver_articles.ipynb](maintenance/reconcile_existing_silver_articles.ipynb) | Once, to apply the current Silver acceptance rule to rows saved before the rule existed. Review the first cell's list before running the recording and removal cells. | Records issues, then removes reviewed rows from Silver; article and dashboard counts can fall. |
-| [repair_empty_bodies.ipynb](maintenance/repair_empty_bodies.ipynb) | When an incomplete non-cartoon article is still in Silver and the parser can now recover its body. | Updates only the matching body text and links. |
+| [repair_empty_bodies.ipynb](maintenance/repair_empty_bodies.ipynb) | When an article outside the permitted empty-body categories is still in Silver and the parser can now recover its body. | Updates only the matching body text and links. |
 
 ## Investigations
 
