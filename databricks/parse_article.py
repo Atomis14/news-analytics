@@ -1,5 +1,6 @@
 # Extract article text and publisher metadata from Kontrast HTML.
 import json
+from datetime import datetime
 from html import unescape
 from pathlib import Path
 
@@ -100,6 +101,44 @@ def parse_article(html: str) -> dict[str, object] | None:
         "categories": categories,
         "links": links,
     }
+
+
+# Prepare a Silver row or explain why an archived page cannot enter Silver.
+def prepare_silver_article(html: str, path: str) -> dict[str, object]:
+    canonical_url = None
+    try:
+        article = parse_article(html)
+        if article is None:
+            return {"article": None, "canonical_url": None,
+                    "status": "not_article", "reason": "no_article_jsonld"}
+
+        canonical_url = article["canonical_url"]
+        if not path or not path.strip():
+            reason = "missing_source_path"
+        elif not canonical_url or not canonical_url.strip():
+            reason = "missing_canonical_url"
+        elif not article["headline"].strip():
+            reason = "missing_headline"
+        elif not article["body_text"].strip() and "Cartoons" not in article["categories"]:
+            reason = "empty_body"
+        else:
+            reason = None
+        if reason:
+            return {"article": None, "canonical_url": canonical_url,
+                    "status": "rejected", "reason": reason}
+
+        # Convert publisher timestamps only for accepted Silver rows.
+        article["published_at"] = datetime.fromisoformat(article["published_at"])
+        article["modified_at"] = (
+            datetime.fromisoformat(article["modified_at"])
+            if article["modified_at"] else None
+        )
+        article["source_path"] = path
+        return {"article": article, "canonical_url": canonical_url,
+                "status": "accepted", "reason": None}
+    except (ValueError, KeyError, AttributeError, TypeError) as exc:
+        return {"article": None, "canonical_url": canonical_url,
+                "status": "rejected", "reason": f"parse_error: {exc}"}
 
 
 # Read each saved HTML page and print its fields for manual inspection.
