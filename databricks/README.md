@@ -6,12 +6,13 @@ Notebooks that use the parser locate it through the Git checkout's repository ro
 
 ## Routine Job
 
-The intended Job order is **ingest → audit**. The audit should be a dependent task after ingestion; check the Job configuration in Databricks before assuming it runs automatically. For Git provider notebook tasks, use repository-relative paths `databricks/jobs/ingest_silver_articles.ipynb` and `databricks/jobs/audit_article_ingestion.ipynb`.
+The intended Job order is **ingest → audit → Gold refresh**. The audit should depend on ingestion, and the Gold refresh should depend on a successful audit; check the Job configuration in Databricks before assuming these dependencies are active. For Git provider notebook tasks, use repository-relative paths `databricks/jobs/ingest_silver_articles.ipynb`, `databricks/jobs/audit_article_ingestion.ipynb`, and `databricks/jobs/build_gold_yearly_category_metrics.ipynb`.
 
 | Notebook | Purpose | Data effect |
 | --- | --- | --- |
 | [ingest_silver_articles.ipynb](jobs/ingest_silver_articles.ipynb) | Auto Loader processes newly archived HTML using its checkpoint, records excluded files, and merges accepted articles by canonical URL. | Writes Silver and the ops issue table. |
 | [audit_article_ingestion.ipynb](jobs/audit_article_ingestion.ipynb) | Compares tracked files with Silver sources and checks for duplicate URLs, invalid Silver rows, and unresolved rejected files. | Read-only; fails the Job when a quality check fails. |
+| [build_gold_yearly_category_metrics.ipynb](jobs/build_gold_yearly_category_metrics.ipynb) | Rebuilds annual category counts and their share of all dated Silver articles after the audit succeeds. Multi-category articles count in each category. | Replaces the managed Gold Delta table. |
 
 ## Manual maintenance
 
