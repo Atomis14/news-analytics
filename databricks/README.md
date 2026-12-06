@@ -18,8 +18,6 @@ The intended Job order is **ingest → audit**. The audit should be a dependent 
 | Notebook | When to use it | Data effect |
 | --- | --- | --- |
 | [retry_article_issues.ipynb](maintenance/retry_article_issues.ipynb) | After improving the parser, retry unresolved files from their original S3 paths. Auto Loader will not revisit checkpointed files on its own. | Merges newly accepted articles and marks their issue records resolved. |
-| [reconcile_existing_silver_articles.ipynb](maintenance/reconcile_existing_silver_articles.ipynb) | Once, to apply the current Silver acceptance rule to rows saved before the rule existed. Review the first cell's list before running the recording and removal cells. | Records issues, then removes reviewed rows from Silver; article and dashboard counts can fall. |
-| [repair_empty_bodies.ipynb](maintenance/repair_empty_bodies.ipynb) | When an article outside the permitted empty-body categories is still in Silver and the parser can now recover its body. | Updates only the matching body text and links. |
 
 ## Investigations
 
@@ -30,9 +28,11 @@ The intended Job order is **ingest → audit**. The audit should be a dependent 
 
 ## Archive
 
-These notebooks document one-time setup and migration work. Their write cells should be reviewed before any rerun.
+These notebooks document one-time setup, migration, and historical repair work. Their write cells should be reviewed before any rerun.
 
 | Notebook | Purpose | Data effect |
 | --- | --- | --- |
 | [initial_silver_backfill.ipynb](archive/initial_silver_backfill.ipynb) | Explore the archive and create the first Silver Delta table. The table already exists. | One-time table creation; do not rerun against the existing table. |
 | [backfill_normalized_authors.ipynb](archive/backfill_normalized_authors.ipynb) | Populate the derived normalized author array for existing Silver articles while preserving publisher author values. | One-time Silver schema and data update. |
+| [reconcile_existing_silver_articles.ipynb](archive/reconcile_existing_silver_articles.ipynb) | Once, to apply the current Silver acceptance rule to rows saved before the rule existed. Review the first cell's list before running the recording and removal cells. | Records issues, then removes reviewed rows from Silver; article and dashboard counts can fall. |
+| [repair_empty_bodies.ipynb](archive/repair_empty_bodies.ipynb) | Historical repair if a required empty body remains in Silver. Current ingestion rejects these rows, so this notebook normally has no work. | Updates only the matching body text and links. |
