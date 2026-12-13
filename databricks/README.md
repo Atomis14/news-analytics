@@ -1,6 +1,6 @@
 # Databricks notebook index
 
-The original Kontrast HTML files in S3 are the Bronze archive. The curated article dataset is `` `news-analytics`.silver.articles ``. Files that cannot enter Silver are recorded with a reason in `` `news-analytics`.ops.article_ingestion_issues ``. [parse_article.py](parse_article.py) contains the shared HTML parser and Silver acceptance rule; body text may be empty for articles in the Cartoons, Video, or Best of Twitter categories. The folders below group notebooks by when they are used; their names describe their purpose rather than a single execution sequence.
+The original Kontrast HTML files in S3 are the Bronze archive. The curated article dataset is `` `news-analytics`.silver.articles ``. Files that cannot enter Silver are recorded with a reason in `` `news-analytics`.ops.article_ingestion_issues ``. [parse_article.py](parse_article.py) contains the shared HTML parser and Silver acceptance rule; headline and body text may be empty for articles in the Cartoons, Video, or Best of Twitter categories. The folders below group notebooks by when they are used; their names describe their purpose rather than a single execution sequence.
 
 Notebooks that use the parser locate it through the Git checkout's repository root. Run them from a Databricks Git folder or a Git provider Job so that the repository is available on Python's import path.
 

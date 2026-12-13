@@ -38,10 +38,8 @@ def parse_article(html: str) -> dict[str, object] | None:
 
     heading = soup.select_one("h1.jeg_post_title")
     content = soup.select_one(".jeg_custom_content_wrapper .entry-content .content-inner")
-    if heading is None or content is None:
-        raise ValueError("Article headline or body was not found")
 
-    # Collect article text from the known content layouts in page order.
+    # Collect available article text; the Silver rule decides whether empty text is allowed.
     paragraphs = []
     links = []
     text_blocks = content.select(
@@ -49,14 +47,14 @@ def parse_article(html: str) -> dict[str, object] | None:
         'div[data-bind="visible: headline"], '
         '.layoutArea > .column, '
         'div.markdown.prose'
-    )
-    text_parent_ids = {id(node) for node in [content, *text_blocks]}
+    ) if content is not None else []
+    text_parent_ids = {id(node) for node in [content, *text_blocks] if node is not None}
     column_ids = {id(node) for node in text_blocks if "column" in node.get("class", [])}
     markdown_ids = {
         id(node) for node in text_blocks
         if {"markdown", "prose"}.issubset(node.get("class", []))
     }
-    for child in content.descendants:
+    for child in (content.descendants if content is not None else ()):
         parent_id = id(child.parent)
         if parent_id not in text_parent_ids:
             continue
@@ -90,7 +88,7 @@ def parse_article(html: str) -> dict[str, object] | None:
     categories = [unescape(section) for section in article_data.get("articleSection", [])]
 
     return {
-        "headline": heading.get_text(" ", strip=True),
+        "headline": heading.get_text(" ", strip=True) if heading is not None else "",
         "body_text": "\n\n".join(paragraphs),
         "canonical_url": article_data["mainEntityOfPage"]["@id"],
         "published_at": article_data["datePublished"],
@@ -113,17 +111,17 @@ def prepare_silver_article(html: str, path: str) -> dict[str, object]:
                     "status": "not_article", "reason": "no_article_jsonld"}
 
         canonical_url = article["canonical_url"]
-        # Media-led categories can be useful without extracted body text.
-        empty_body_allowed = bool(
+        # Media-led categories can be useful without extracted headline or body text.
+        empty_text_allowed = bool(
             set(article["categories"]) & {"Cartoons", "Video", "Best of Twitter"}
         )
         if not path or not path.strip():
             reason = "missing_source_path"
         elif not canonical_url or not canonical_url.strip():
             reason = "missing_canonical_url"
-        elif not article["headline"].strip():
+        elif not article["headline"].strip() and not empty_text_allowed:
             reason = "missing_headline"
-        elif not article["body_text"].strip() and not empty_body_allowed:
+        elif not article["body_text"].strip() and not empty_text_allowed:
             reason = "empty_body"
         else:
             reason = None

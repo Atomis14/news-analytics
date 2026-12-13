@@ -1,5 +1,11 @@
 # News Analytics Pipeline with AWS and Databricks
 
+## Architecture
+
+The diagram shows article capture in AWS, the S3 Bronze archive, and the Databricks path through Silver, Gold, and analytics. The [draw.io source](docs/architecture/news-analytics.drawio) remains editable.
+
+![News analytics architecture](docs/architecture/news-analytics.svg)
+
 ## Current scraper
 
 `ingestion/main.py` is the source for the `news-analytics-scraper` AWS Lambda function. It reads `https://kontrast.at/sitemap_index.xml` and follows only `post-sitemap.xml` and numbered variants such as `post-sitemap2.xml`. It checks article URLs in sitemap order and saves those that are absent from DynamoDB. It stops before the Lambda timeout or when an optional article limit is reached.
